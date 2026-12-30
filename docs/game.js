@@ -1,11 +1,15 @@
 import { paint } from './assets/art.js';
-import { badges, difficulties, level, matchesAnswer, newProgress, operations, record, session, symbols } from './maths.js';
+import { badges, difficulties, level, session, symbols } from './maths.js';
+import { leaderboard, loadPlayers, newPlayers, newRun, submit } from './runs.js';
 
 const $ = id => document.getElementById(id);
-const dialog = document.querySelector('dialog');
+const dialog = $('popup');
 const answer = $('answer');
 const key = 'infinite-maths-v2';
-let player = newProgress();
+const avatars = ['green', 'violet', 'orange'];
+let players = newPlayers();
+let active = 0;
+let run;
 let difficulty = 'medium';
 let mode = 'mixed';
 let sound = true;
@@ -13,10 +17,6 @@ let duration = 0;
 let playing = false;
 let nextQuestion;
 let current;
-let streak;
-let tries;
-let wins;
-let seconds;
 let deadline;
 let timer;
 let audio;
@@ -25,10 +25,8 @@ function restore() {
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (!data) return;
-    const saved = data.player;
-    const valid = n => Number.isSafeInteger(n) && n >= 0;
-    if (valid(saved?.coins) && valid(saved.best) && Array.isArray(saved.mastered) &&
-        saved.mastered.every(op => operations.includes(op))) player = saved;
+    players = loadPlayers(data);
+    if (Number.isInteger(data.active) && players[data.active]) active = data.active;
     sound = data.sound !== false;
     if ([0, 15, 30, 60].includes(data.duration)) duration = data.duration;
   } catch {
@@ -38,7 +36,7 @@ function restore() {
 
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ player, sound, duration }));
+    localStorage.setItem(key, JSON.stringify({ players, active, sound, duration }));
   } catch {
     // A full or disabled storage area should never interrupt a question.
   }
@@ -133,11 +131,13 @@ $('settings').onclick = () => {
     line(title + ' gives you ' + seconds + ' seconds on Auto. Level up every ' + step + ' correct answers.');
   }
   line('We’ll try to go fullscreen. Leaving the game pauses play and swaps the question.');
-  line('Coins and badges are shared across all three modes in this browser.');
+  line('One wrong answer or timeout ends the run. Try again from level 1.');
+  line('Each player keeps their coins, badges and best scores in this browser.');
 };
 
 $('badges').onclick = () => {
-  modal('Your badges', 'Back to game');
+  const player = players[active];
+  modal(player.name + ' · Badges', 'Back to menu');
   line(player.coins + (player.coins === 1 ? ' coin' : ' coins') + ' · Best streak ' + player.best);
   for (const badge of badges) {
     const row = document.createElement('div');
@@ -155,16 +155,109 @@ $('badges').onclick = () => {
   }
 };
 
+function showPlayer() {
+  const name = players[active].name;
+  $('name').textContent = name;
+  $('switch').setAttribute('aria-label', 'Switch player, currently ' + name);
+  paint($('switch').querySelector('canvas'), avatars[active]);
+}
+
+$('switch').onclick = () => {
+  const slots = $('slots');
+  const nickname = $('nickname');
+  let selected;
+  function choose(id) {
+    selected = id;
+    nickname.value = players[id].name;
+    nickname.setCustomValidity('');
+    [...slots.children].forEach((button, index) => button.setAttribute('aria-pressed', id === index));
+  }
+  slots.replaceChildren();
+  players.forEach((player, id) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tile';
+    const icon = document.createElement('canvas');
+    paint(icon, avatars[id]);
+    button.append(icon, player.name);
+    button.onclick = () => choose(id);
+    slots.append(button);
+  });
+  choose(active);
+  nickname.oninput = () => nickname.setCustomValidity('');
+  $('selectPlayer').onsubmit = event => {
+    event.preventDefault();
+    const name = nickname.value.trim();
+    const taken = players.some((p, i) => i !== selected && p.name.toLowerCase() === name.toLowerCase());
+    if (!name || taken) {
+      nickname.setCustomValidity(taken ? 'Choose a different nickname.' : 'Enter a nickname.');
+      nickname.reportValidity();
+      return;
+    }
+    active = selected;
+    players[active].name = name;
+    save();
+    showPlayer();
+    $('profiles').close();
+  };
+  $('profiles').showModal();
+  slots.children[active].focus();
+};
+$('cancel').onclick = () => $('profiles').close();
+
+function capitalise(word) {
+  return word[0].toUpperCase() + word.slice(1);
+}
+
+function drawBoard(container, filter) {
+  container.replaceChildren();
+  for (const { id, name, best, rank } of leaderboard(players, filter)) {
+    const row = document.createElement('div');
+    row.className = 'ranking' + (id === active ? ' current' : '');
+    const icon = document.createElement('canvas');
+    paint(icon, avatars[id]);
+    const label = document.createElement('div');
+    const detail = best
+      ? [capitalise(best.difficulty), capitalise(best.mode), best.seconds + 's'].join(' · ')
+      : 'No runs yet';
+    line(name, label);
+    line(detail, label);
+    row.append(rank ? '#' + rank : '–', icon, label);
+    line(best ? String(best.score) : '–', row);
+    container.append(row);
+  }
+}
+
+$('board').onclick = () => {
+  modal('Leaderboard', 'Back to menu');
+  const filters = document.createElement('div');
+  const list = document.createElement('div');
+  filters.className = 'filters';
+  $('details').append(filters, list);
+  for (const filter of ['all', ...Object.keys(difficulties)]) {
+    const button = document.createElement('button');
+    button.className = 'tile';
+    button.textContent = capitalise(filter);
+    button.onclick = () => {
+      for (const other of filters.children) other.setAttribute('aria-pressed', button === other);
+      drawBoard(list, filter);
+    };
+    filters.append(button);
+  }
+  filters.firstElementChild.click();
+  line('Best runs in this browser · 1 point per correct answer');
+};
+
 function stats() {
-  $('level').textContent = symbols[current.op] + ' Level ' + level(difficulty, wins);
-  $('score').textContent = player.coins;
-  $('streak').textContent = streak;
+  $('level').textContent = symbols[current.op] + ' Level ' + level(difficulty, run.score);
+  $('score').textContent = players[active].coins;
+  $('streak').textContent = run.score;
 }
 
 function tick() {
   const left = Math.max(0, deadline - performance.now());
   $('time').textContent = Math.ceil(left / 1000) + 's';
-  $('bar').style.width = (left / (seconds * 10)) + '%';
+  $('bar').style.width = (left / (run.seconds * 10)) + '%';
   $('bar').classList.toggle('urgent', left <= 5000);
   if (left === 0) finishQuestion(true);
 }
@@ -175,7 +268,7 @@ function stopTimer() {
 }
 
 function ask() {
-  current = nextQuestion(wins);
+  current = nextQuestion(run.score);
   stats();
   $('problem').hidden = false;
   $('feedback').hidden = $('next').hidden = true;
@@ -185,8 +278,7 @@ function ask() {
   answer.classList.toggle('long', String(current.answer).length > 6);
   answer.value = '';
   answer.focus();
-  seconds = duration || difficulties[difficulty].seconds;
-  deadline = performance.now() + seconds * 1000;
+  deadline = performance.now() + run.seconds * 1000;
   timer = setInterval(tick, 100);
   tick();
 }
@@ -214,28 +306,28 @@ function celebrate() {
 function finishQuestion(expired) {
   if (!timer) return;
   stopTimer();
-  const correct = !expired && matchesAnswer(answer.value, current.answer);
-  const result = record(player, current.op, correct, streak);
-  const before = level(difficulty, wins);
-  tries++;
-  if (correct) wins++;
-  streak = result.streak;
+  const before = level(difficulty, run.score);
+  const unlocked = submit(run, players[active], current, answer.value, expired);
   save();
-  stats();
-  beep(correct ? 880 : 255);
   $('problem').hidden = true;
-  $('bubble').textContent = correct ? 'Woohoo!' : 'Keep going!';
+  const solution = expression() + ' = ' + current.answer;
+  if (run.over) {
+    beep(255);
+    showResults(expired ? 'Time’s up!' : 'Run over!', solution);
+    return;
+  }
+  stats();
+  beep(880);
+  $('bubble').textContent = 'Woohoo!';
   const feedback = $('feedback');
   feedback.hidden = false;
   feedback.replaceChildren();
-  feedback.classList.toggle('correct', correct);
-  line(correct ? 'Correct! +1 coin' : expired ? 'Time’s up!' : 'Good try!', feedback);
-  const solution = expression() + ' = ' + current.answer;
+  line('Correct! +1 coin', feedback);
   line(solution, feedback).classList.toggle('long', solution.length > 15);
-  const newLevel = level(difficulty, wins);
+  const newLevel = level(difficulty, run.score);
   if (newLevel > before) line('Level ' + newLevel + ' unlocked!', feedback);
-  if (newLevel > before || result.unlocked.length) celebrate();
-  for (const badge of result.unlocked) {
+  if (newLevel > before || unlocked.length) celebrate();
+  for (const badge of unlocked) {
     const announcement = line('Badge won! ' + badge.name, feedback);
     const icon = document.createElement('canvas');
     paint(icon, badge.sprite);
@@ -250,7 +342,9 @@ $('problem').onsubmit = event => {
   event.preventDefault();
   if (answer.value !== '') finishQuestion(performance.now() >= deadline);
 };
-$('next').onclick = ask;
+$('next').onclick = () => {
+  if (playing && !run.over && !timer && !dialog.open) ask();
+};
 
 function focusGame() {
   if (!document.fullscreenElement && document.fullscreenEnabled) {
@@ -260,24 +354,50 @@ function focusGame() {
   }
 }
 
-function setPlaying(active) {
-  playing = active;
-  $('game').hidden = $('pause').hidden = !active;
-  $('home').hidden = $('badges').hidden = $('settings').hidden = active;
-  document.body.classList.toggle('playing', active);
+function showScreen(view) {
+  playing = view === 'game';
+  for (const id of ['home', 'game', 'results']) $(id).hidden = view !== id;
+  $('pause').hidden = !playing;
+  for (const id of ['board', 'badges', 'settings', 'switch']) $(id).hidden = view !== 'home';
+  document.body.classList.toggle('playing', view !== 'home');
 }
 
-$('start').onclick = () => {
+function startRun() {
   beep(660);
   focusGame();
-  setPlaying(true);
-  streak = tries = wins = 0;
+  showScreen('game');
+  run = newRun(difficulty, mode, duration);
   nextQuestion = session(difficulty, mode);
   ask();
+}
+$('start').onclick = $('retry').onclick = startRun;
+
+function showResults(title, solution = '') {
+  showScreen('results');
+  $('bubble').textContent = run.personalBest ? 'New best!' : 'Nice try!';
+  $('outcome').textContent = title;
+  $('solution').textContent = solution;
+  $('solution').hidden = !solution;
+  $('summary').textContent = players[active].name + ' · ' + run.score + ' correct · Level ' +
+    level(difficulty, run.score) + (run.personalBest ? ' · New best!' : '');
+  $('bestTitle').textContent = capitalise(difficulty) + ' · Best runs';
+  drawBoard($('standings'), difficulty);
+  $('retry').focus();
+}
+
+$('menu').onclick = () => {
+  showScreen('home');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('bubble').textContent = "Let's go!";
+  $('start').focus();
 };
 
 function pause(away) {
   if (!playing || dialog.open) return;
+  if (timer && performance.now() >= deadline) {
+    finishQuestion(true);
+    return;
+  }
   const interrupted = Boolean(timer);
   stopTimer();
   $('game').hidden = true;
@@ -291,7 +411,7 @@ function pause(away) {
       $('next').focus();
     }
   }, true);
-  line(wins + ' correct out of ' + tries + ' · ' + streak + ' in a row');
+  line(players[active].name + ' · ' + run.score + ' correct in a row');
   if (interrupted) line('You’ll get a new question when you resume.');
 }
 
@@ -309,13 +429,10 @@ dialog.oncancel = event => {
 
 $('leave').onclick = () => {
   dialog.close();
-  setPlaying(false);
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  $('bubble').textContent = "Let's go!";
-  modal('Great practice!', 'Back to menu', () => $('start').focus());
-  line(wins + ' correct out of ' + tries + ' · Level ' + level(difficulty, wins));
-  line('You earned ' + wins + (wins === 1 ? ' coin!' : ' coins!'));
+  run.over = true;
+  showResults('Great practice!');
 };
 
 restore();
+showPlayer();
 showSound();
