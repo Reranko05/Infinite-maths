@@ -1,6 +1,6 @@
 # Infinite Maths
 
-A dinosaur-guided mental maths game with endless questions. Choose a difficulty and an operation, then press **Start game**. Press Enter to check your answer and again for the next question. Choose **Pause** and **Finish game** to see your results.
+A dinosaur-guided mental maths game with endless questions. Select your player, choose a difficulty and an operation, then press **Start game**. Press Enter to check your answer and again for the next question. Choose **Pause** and **Finish game** to see your results.
 
 ## How practice works
 
@@ -14,8 +14,16 @@ Medium and Mixed are selected when the page opens. Each new game starts at level
 
 - Easy and Medium start with the same ranges, including multiplication tables up to 10. Hard begins with larger numbers and tables up to 22 × 14. The settings menu also offers fixed timers of 15, 30 or 60 seconds.
 - Practise addition, subtraction, multiplication or division. Mixed shuffles all four operations once per group of four questions. Subtraction stays nonnegative and division is exact.
-- Each correct answer earns a coin and counts toward the next level. As levels rise, the operand ranges grow without a preset ceiling. A miss or timeout resets the streak and shows the solution. You keep your level and coins.
-- Open **Badges** to see six challenges and your best streak. All difficulties share one collection in this browser. Clearing site data clears the collection. Private browsing or blocked storage may limit saving.
+- Each correct answer earns a coin and counts toward the next level. As levels rise, the operand ranges grow without a preset ceiling. **The first wrong answer or timeout ends the run.** The results show the solution, final score, level and best runs for this difficulty. **Try again** starts a fresh run at level 1 with the same settings.
+- Open **Badges** to see the active player’s six challenges and best streak. Coins and badges carry over between runs.
+
+## Family leaderboard
+
+Select the player name on the home screen to switch between three profiles. Each player can pick a nickname. Renaming a profile keeps its scores. If you played the earlier version, Player 1 keeps the previous rewards. New leaderboard records start with your next game.
+
+Open **Leaderboard** (the trophy) to compare best runs overall or filter by Easy, Medium or Hard. Each correct answer adds one point. The board updates as you play and keeps each player’s highest score per difficulty, together with the operation and timer. Equal scores share a rank. A dash means the player has yet to answer a question on that difficulty.
+
+Everyone should use the same site in the same browser on one device. Profiles and scores are stored locally and do not sync between devices or between the downloaded game and a hosted site. Clearing site data removes saved progress. If storage is blocked, progress lasts only until the page closes or reloads.
 
 The game uses no accounts, tracking scripts or external asset requests.
 
@@ -58,7 +66,7 @@ Import the GitHub repository, keep the repository root as the project root, sele
 
 ### Quick check after deployment
 
-Start a mixed game, type an answer, switch tabs during the next question and resume. Finish the game and reload. Verify the shared badge collection and try a single operation on a phone.
+Start a mixed game, type an answer, switch tabs during the next question and resume. Finish the game and reload. Verify the selected profile and its best score. Switch players, submit a wrong answer and confirm that **Try again** starts a new run at zero.
 
 ## Credits
 
