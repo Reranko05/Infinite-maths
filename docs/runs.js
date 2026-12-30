@@ -36,9 +36,12 @@ export function newRun(difficulty, mode, duration) {
 }
 
 // A missed question is terminal. The final score stays available for the results screen.
-export function submit(run, player, question, input, expired) {
+export function submit(run, player, question, input, { expired = false, typing = false } = {}) {
   if (run.over) return;
   const correct = !expired && matchesAnswer(input, question.answer);
+  // A partial answer is editable. Ignore a trailing Enter after automatic advance.
+  if (!expired && (input === '' || (typing && !correct))) return;
+
   const { unlocked } = record(player, question.op, correct, run.score);
   if (correct) run.score++;
   else run.over = true;

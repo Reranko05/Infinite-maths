@@ -259,7 +259,7 @@ function tick() {
   $('time').textContent = Math.ceil(left / 1000) + 's';
   $('bar').style.width = (left / (run.seconds * 10)) + '%';
   $('bar').classList.toggle('urgent', left <= 5000);
-  if (left === 0) finishQuestion(true);
+  if (left === 0) finishQuestion();
 }
 
 function stopTimer() {
@@ -270,14 +270,13 @@ function stopTimer() {
 function ask() {
   current = nextQuestion(run.score);
   stats();
-  $('problem').hidden = false;
-  $('feedback').hidden = $('next').hidden = true;
+  $('feedback').textContent = '';
   $('bubble').textContent = 'You got this!';
   $('question').textContent = expression() + ' =';
   $('question').classList.toggle('long', expression().length > 11);
   answer.classList.toggle('long', String(current.answer).length > 6);
   answer.value = '';
-  answer.focus();
+  if (document.activeElement !== answer) answer.focus();
   deadline = performance.now() + run.seconds * 1000;
   timer = setInterval(tick, 100);
   tick();
@@ -303,47 +302,46 @@ function celebrate() {
   }
 }
 
-function finishQuestion(expired) {
+function finishQuestion(typing = false) {
   if (!timer) return;
-  stopTimer();
+  const expired = performance.now() >= deadline;
   const before = level(difficulty, run.score);
-  const unlocked = submit(run, players[active], current, answer.value, expired);
+  const unlocked = submit(run, players[active], current, answer.value, { expired, typing });
+  if (!unlocked) return;
+
+  stopTimer();
   save();
-  $('problem').hidden = true;
-  const solution = expression() + ' = ' + current.answer;
   if (run.over) {
     beep(255);
-    showResults(expired ? 'Time’s up!' : 'Run over!', solution);
+    if (expired) showResults('Time’s up!');
+    else showResults('Game over!', expression() + ' = ' + current.answer);
     return;
   }
-  stats();
+
+  // Keep the input mounted and focused so mobile keyboards stay open.
+  ask();
   beep(880);
-  $('bubble').textContent = 'Woohoo!';
-  const feedback = $('feedback');
-  feedback.hidden = false;
-  feedback.replaceChildren();
-  line('Correct! +1 coin', feedback);
-  line(solution, feedback).classList.toggle('long', solution.length > 15);
+  const messages = [];
   const newLevel = level(difficulty, run.score);
-  if (newLevel > before) line('Level ' + newLevel + ' unlocked!', feedback);
-  if (newLevel > before || unlocked.length) celebrate();
-  for (const badge of unlocked) {
-    const announcement = line('Badge won! ' + badge.name, feedback);
-    const icon = document.createElement('canvas');
-    paint(icon, badge.sprite);
-    announcement.prepend(icon);
+  if (newLevel > before) messages.push('Level ' + newLevel + ' unlocked!');
+  for (const badge of unlocked) messages.push('Badge won! ' + badge.name);
+  if (messages.length) {
+    $('feedback').textContent = messages.join(' · ');
+    celebrate();
   }
-  $('next').hidden = false;
-  $('next').focus();
 }
 
-answer.oninput = () => { answer.value = answer.value.replace(/[^0-9]/g, ''); };
+function checkInput(event) {
+  if (event.isComposing) return;
+  const digits = answer.value.replace(/[^0-9]/g, '');
+  if (digits !== answer.value) answer.value = digits;
+  finishQuestion(true);
+}
+answer.oninput = checkInput;
+answer.oncompositionend = checkInput;
 $('problem').onsubmit = event => {
   event.preventDefault();
-  if (answer.value !== '') finishQuestion(performance.now() >= deadline);
-};
-$('next').onclick = () => {
-  if (playing && !run.over && !timer && !dialog.open) ask();
+  finishQuestion();
 };
 
 function focusGame() {
@@ -393,26 +391,21 @@ $('menu').onclick = () => {
 };
 
 function pause(away) {
-  if (!playing || dialog.open) return;
-  if (timer && performance.now() >= deadline) {
-    finishQuestion(true);
+  if (!playing || !timer || dialog.open) return;
+  if (performance.now() >= deadline) {
+    finishQuestion();
     return;
   }
-  const interrupted = Boolean(timer);
   stopTimer();
   $('game').hidden = true;
   $('bubble').textContent = 'Break time!';
   modal(away ? 'Back to maths!' : 'Game paused', 'Resume', () => {
     focusGame();
     $('game').hidden = false;
-    if (interrupted) ask();
-    else {
-      $('bubble').textContent = 'Keep going!';
-      $('next').focus();
-    }
+    ask();
   }, true);
   line(players[active].name + ' · ' + run.score + ' correct in a row');
-  if (interrupted) line('You’ll get a new question when you resume.');
+  line('You’ll get a new question when you resume.');
 }
 
 $('pause').onclick = () => pause(false);
