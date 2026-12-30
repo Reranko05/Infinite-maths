@@ -1,0 +1,11 @@
+{
+  "name": "infinite-maths",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./docs", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "vars": { "PAGES_ORIGIN": "https://reranko05.github.io" },
+  "durable_objects": {
+    "bindings": [{ "name": "FAMILY", "class_name": "Family" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Family"] }]
+}
