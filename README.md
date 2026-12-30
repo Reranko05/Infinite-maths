@@ -1,6 +1,6 @@
 # Infinite Maths
 
-A dinosaur-guided mental maths game with endless questions. Select your player, choose a difficulty and an operation, then press **Start game**. Press Enter to check your answer and again for the next question. Choose **Pause** and **Finish game** to see your results.
+A dinosaur-guided mental maths game with endless questions. Select your player, choose a difficulty and an operation, then press **Start game**. Type your answer. The next question appears as soon as the number is correct. You can edit a partial answer or press Enter or **Check answer** to submit it. Choose **Pause** and **Finish game** to see your results.
 
 ## How practice works
 
@@ -14,7 +14,7 @@ Medium and Mixed are selected when the page opens. Each new game starts at level
 
 - Easy and Medium start with the same ranges, including multiplication tables up to 10. Hard begins with larger numbers and tables up to 22 × 14. The settings menu also offers fixed timers of 15, 30 or 60 seconds.
 - Practise addition, subtraction, multiplication or division. Mixed shuffles all four operations once per group of four questions. Subtraction stays nonnegative and division is exact.
-- Each correct answer earns a coin and counts toward the next level. As levels rise, the operand ranges grow without a preset ceiling. **The first wrong answer or timeout ends the run.** The results show the solution, final score, level and best runs for this difficulty. **Try again** starts a fresh run at level 1 with the same settings.
+- Each correct answer earns a coin and counts toward the next level. As levels rise, the operand ranges grow without a preset ceiling. **The first wrong submission or timeout ends the run.** The results show your final score, level and best runs for this difficulty. Only a wrong submission shows the solved equation. **Try again** starts a fresh run at level 1 with the same settings.
 - Open **Badges** to see the active player’s six challenges and best streak. Coins and badges carry over between runs.
 
 ## Family leaderboard

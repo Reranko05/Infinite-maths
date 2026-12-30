@@ -7,7 +7,7 @@ const question = { op: 'add', answer: 15n };
 
 function play(player, count, difficulty = 'medium', mode = 'mixed', duration = 0) {
   const run = newRun(difficulty, mode, duration);
-  for (let i = 0; i < count; i++) submit(run, player, question, '15', false);
+  for (let i = 0; i < count; i++) submit(run, player, question, '15');
   return run;
 }
 
@@ -16,9 +16,9 @@ test('the first error ends a run and prevents all further scoring', () => {
   const run = play(player, 5);
   assert.equal(run.over, false);
   assert.equal(level(run.difficulty, run.score), 2);
-  submit(run, player, question, '14', false);
+  submit(run, player, question, '14');
   assert.equal(run.over, true);
-  submit(run, player, question, '15', false);
+  submit(run, player, question, '15');
   assert.equal(run.score, 5);
   assert.equal(player.coins, 5);
   assert.equal(player.records.medium.score, 5);
@@ -32,7 +32,7 @@ test('the first error ends a run and prevents all further scoring', () => {
 test('an expired answer ends the run even if correct, and zero differs from unplayed', () => {
   const players = newPlayers();
   const run = play(players[1], 0);
-  submit(run, players[1], question, '15', true);
+  submit(run, players[1], question, '15', { expired: true });
   assert.equal(run.over, true);
   assert.equal(run.score, 0);
   const rows = leaderboard(players);
@@ -60,7 +60,7 @@ test('a shorter run cannot replace a high score or its operation and timer', () 
   const [player] = newPlayers();
   const first = play(player, 6, 'hard', 'add', 60);
   const next = play(player, 2, 'hard', 'mixed', 15);
-  submit(next, player, question, '14', false);
+  submit(next, player, question, '14');
   assert.equal(first.personalBest, true);
   assert.equal(next.personalBest, false);
   assert.deepEqual(player.records.hard, { score: 6, mode: 'add', seconds: 60 });
@@ -86,4 +86,43 @@ test('old rewards transfer to the first slot without inventing a leaderboard ent
   assert.equal(players[1].coins, 0);
   assert.equal(leaderboard(players)[0].best, undefined);
   assert.deepEqual(loadPlayers({ players: [{ records: { hard: { score: -2 } } }] }), newPlayers());
+});
+
+test('typing advances only on a full match and a trailing Enter cannot end the run', () => {
+  const [player] = newPlayers();
+  const run = newRun('medium', 'mixed');
+  const typing = { typing: true };
+  for (const edit of ['1', '14', '', '1']) {
+    assert.equal(submit(run, player, question, edit, typing), undefined);
+    assert.equal(run.over, false);
+    assert.equal(run.score, 0);
+    assert.deepEqual(player.records, {});
+  }
+  const unlocked = submit(run, player, question, '15', typing);
+  assert.equal(unlocked[0].name, 'First coin');
+  assert.equal(submit(run, player, question, ''), undefined);
+  assert.equal(run.over, false);
+  assert.equal(run.score, 1);
+  assert.equal(player.coins, 1);
+  assert.equal(player.records.medium.score, 1);
+});
+
+test('zero advances immediately and a late correct digit cannot beat the timer', () => {
+  const [player] = newPlayers();
+  const run = newRun('medium', 'mixed');
+  submit(run, player, { op: 'subtract', answer: 0n }, '0', { typing: true });
+  assert.equal(run.score, 1);
+  submit(run, player, question, '15', { typing: true, expired: true });
+  assert.equal(run.over, true);
+  assert.equal(run.score, 1);
+});
+
+test('a partial number is only counted as a miss when submitted', () => {
+  const [player] = newPlayers();
+  const run = newRun('medium', 'mixed');
+  submit(run, player, question, '1', { typing: true });
+  assert.equal(run.over, false);
+  submit(run, player, question, '1');
+  assert.equal(run.over, true);
+  assert.equal(run.score, 0);
 });
