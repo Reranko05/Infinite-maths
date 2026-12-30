@@ -31,7 +31,10 @@
     </button>
     <button class="tile" id="pause" hidden><canvas data-sprite="pause"></canvas>Pause</button>
     <button class="tile" id="switch" title="Switch player">
-      <canvas data-sprite="green"></canvas><span id="name">Player 1</span><span aria-hidden="true">▾</span>
+      <canvas data-sprite="green"></canvas><span id="name">Guest</span><span aria-hidden="true">▾</span>
+    </button>
+    <button class="tile" id="music" aria-label="Background music" aria-pressed="true" title="Background music">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3V4h5V3h5v15h-2v2h-5v-2h-1v-3h2v-1h3V8l-7 2v10H9v2H4v-2H2v-3h2v-1h4Z"/></svg>
     </button>
     <button class="tile" id="sound" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><canvas data-sprite="sound"></canvas></button>
     <button class="tile" id="settings" aria-label="Settings" title="Settings"><canvas data-sprite="gear"></canvas></button>
@@ -72,6 +75,7 @@
       <p id="solution"></p>
       <p id="summary"></p>
       <h3 id="bestTitle"></h3>
+      <p id="sync" role="status"></p>
       <div id="standings" aria-labelledby="bestTitle"></div>
       <button class="tile primary" id="retry"><canvas data-sprite="play"></canvas>Try again</button>
       <button class="tile" id="menu">Back to menu</button>
@@ -82,6 +86,7 @@
         <div><canvas data-sprite="coin"></canvas><span id="score"></span></div>
         <div><canvas data-sprite="heart"></canvas><span id="streak"></span> streak</div>
       </div>
+      <div id="trail" aria-hidden="true"></div>
       <div class="clock" role="timer"><div><div id="bar"></div></div><span id="time"></span></div>
       <form id="problem" autocomplete="off">
         <div id="question" aria-live="polite"></div>
@@ -93,13 +98,45 @@
   </main>
   <dialog class="panel" id="profiles" aria-labelledby="who">
     <h2 id="who">Who’s playing?</h2>
-    <form id="selectPlayer">
-      <div id="slots"></div>
-      <label for="nickname">Nickname</label>
-      <input id="nickname" maxlength="14" autocomplete="off" required>
-      <button class="tile primary">Play as this player</button>
+    <div class="profile-body">
+      <div class="filters" id="tabs" hidden>
+        <button class="tile" id="local">Local</button>
+        <button class="tile" id="login">Sign in</button>
+        <button class="tile" id="signup">Join family</button>
+      </div>
+      <form id="selectPlayer">
+        <div id="slots"></div>
+        <label for="nickname">Nickname on this device</label>
+        <input id="nickname" maxlength="14" autocomplete="off" required>
+        <button class="tile primary">Play as this player</button>
+      </form>
+      <form id="account" hidden>
+        <div id="joinFields">
+          <label for="alias">Nickname</label>
+          <input id="alias" maxlength="14" autocomplete="off" required>
+          <label for="invite">Family invite</label>
+          <input id="invite" type="password" autocomplete="off" required>
+        </div>
+        <div id="loginFields">
+          <label for="code">Private player code</label>
+          <input id="code" type="password" autocomplete="current-password" spellcheck="false" required>
+        </div>
+        <p id="help"></p>
+        <button class="tile primary" id="connect"></button>
+      </form>
+      <div id="signedIn" hidden>
+        <p id="identity"></p>
+        <p id="codeHint">Save your private code to sign in again on any device. Anyone with it can play as you.</p>
+        <input id="privateCode" aria-label="Your private player code" type="password" readonly>
+        <div class="filters">
+          <button class="tile" id="reveal">Show code</button>
+          <button class="tile" id="copy">Copy code</button>
+        </div>
+        <button class="tile" id="logout">Sign out</button>
+      </div>
+      <p role="status" id="notice"></p>
       <button class="tile" type="button" id="cancel">Cancel</button>
-    </form>
+    </div>
   </dialog>
   <dialog class="panel" id="popup" aria-labelledby="heading">
     <h2 id="heading"></h2>

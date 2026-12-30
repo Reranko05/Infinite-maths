@@ -1,9 +1,7 @@
 import { difficulties, matchesAnswer, newProgress, operations, record } from './maths.js';
 
-export function newPlayers() {
-  return [1, 2, 3].map(number => ({
-    ...newProgress(), name: 'Player ' + number, records: {},
-  }));
+export function newPlayer(name = 'Guest') {
+  return { ...newProgress(), name, records: {} };
 }
 
 function validCount(n) {
@@ -11,9 +9,9 @@ function validCount(n) {
 }
 
 export function loadPlayers(data) {
-  const players = newPlayers();
   // Older saves had one shared collection without mode or timer information.
   const saved = Array.isArray(data?.players) ? data.players : [data?.player];
+  const players = Array.from({ length: Math.min(20, saved.length || 1) }, () => newPlayer());
   players.forEach((player, i) => {
     const entry = saved[i];
     if (!entry) return;
